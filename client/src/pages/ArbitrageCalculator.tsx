@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Calculator, DollarSign, TrendingUp, AlertTriangle, ArrowRight, Percent, RefreshCcw } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import React, { useState, useEffect, useMemo } from "react";
+import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
+import { Calculator, DollarSign, TrendingUp, AlertTriangle, ArrowRight, Sparkles, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Trophy, Zap, Target, RefreshCcw } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -26,15 +26,145 @@ interface CalculationResult {
   netProfit: number;
 }
 
+// --- Animated Counter Component ---
+function AnimatedNumber({ value, decimals = 2, prefix = "", suffix = "" }: { 
+  value: number; 
+  decimals?: number; 
+  prefix?: string; 
+  suffix?: string;
+}) {
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (v) => `${prefix}${v.toFixed(decimals)}${suffix}`);
+  const [display, setDisplay] = useState(`${prefix}${value.toFixed(decimals)}${suffix}`);
+
+  useEffect(() => {
+    const controls = animate(count, value, {
+      duration: 0.8,
+      ease: [0.25, 0.46, 0.45, 0.94],
+      onUpdate: (v) => setDisplay(`${prefix}${v.toFixed(decimals)}${suffix}`)
+    });
+    return controls.stop;
+  }, [value, decimals, prefix, suffix, count]);
+
+  return <span>{display}</span>;
+}
+
+// --- Confetti Component ---
+function Confetti({ active }: { active: boolean }) {
+  const particles = useMemo(() => 
+    Array.from({ length: 50 }).map((_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      delay: Math.random() * 0.5,
+      duration: 2 + Math.random() * 2,
+      color: ['#ffd700', '#00ff88', '#b464ff', '#00d4ff', '#ff6b6b'][Math.floor(Math.random() * 5)],
+      size: 4 + Math.random() * 8,
+    })), []);
+
+  if (!active) return null;
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          initial={{ y: -20, x: `${p.x}vw`, opacity: 1, rotate: 0 }}
+          animate={{ 
+            y: '110vh', 
+            opacity: [1, 1, 0],
+            rotate: 360 * (Math.random() > 0.5 ? 1 : -1)
+          }}
+          transition={{ 
+            duration: p.duration, 
+            delay: p.delay,
+            ease: 'linear'
+          }}
+          style={{
+            position: 'absolute',
+            width: p.size,
+            height: p.size,
+            backgroundColor: p.color,
+            borderRadius: Math.random() > 0.5 ? '50%' : '2px',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// --- Floating Particles Background ---
+function FloatingParticles() {
+  const particles = useMemo(() => 
+    Array.from({ length: 20 }).map((_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: 2 + Math.random() * 4,
+      duration: 4 + Math.random() * 4,
+      delay: Math.random() * 2,
+      color: Math.random() > 0.5 ? 'rgba(255, 215, 0, 0.3)' : 'rgba(180, 100, 255, 0.3)',
+    })), []);
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full"
+          initial={{ 
+            left: `${p.x}%`, 
+            top: `${p.y}%`,
+            opacity: 0 
+          }}
+          animate={{ 
+            y: [0, -30, 0],
+            opacity: [0.3, 0.8, 0.3],
+            scale: [1, 1.2, 1]
+          }}
+          transition={{
+            duration: p.duration,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: 'easeInOut'
+          }}
+          style={{
+            width: p.size,
+            height: p.size,
+            backgroundColor: p.color,
+            boxShadow: `0 0 ${p.size * 2}px ${p.color}`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// --- Dice Animation Component ---
+function AnimatedDice({ rolling }: { rolling: boolean }) {
+  const diceIcons = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6];
+  const [diceIndex, setDiceIndex] = useState(0);
+
+  useEffect(() => {
+    if (!rolling) return;
+    const interval = setInterval(() => {
+      setDiceIndex(prev => (prev + 1) % 6);
+    }, 100);
+    return () => clearInterval(interval);
+  }, [rolling]);
+
+  const DiceIcon = diceIcons[diceIndex];
+  return <DiceIcon className="w-5 h-5" />;
+}
+
 // --- Main Component ---
 export default function ArbitrageCalculator() {
-  // State
   const [numOutcomes, setNumOutcomes] = useState<2 | 3>(2);
-  const [odds, setOdds] = useState<string[]>(["", "", ""]); // Keep as strings for input handling
+  const [odds, setOdds] = useState<string[]>(["", "", ""]);
   const [totalStake, setTotalStake] = useState<string>("100");
   const [result, setResult] = useState<CalculationResult | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [isCalculating, setIsCalculating] = useState(false);
 
-  // Handlers
   const handleOddsChange = (index: number, value: string) => {
     const newOdds = [...odds];
     newOdds[index] = value;
@@ -46,11 +176,18 @@ export default function ArbitrageCalculator() {
     setResult(null);
   };
 
-  // Calculation Logic
+  // Trigger confetti when arbitrage is found
+  useEffect(() => {
+    if (result?.hasArbitrage) {
+      setShowConfetti(true);
+      const timer = setTimeout(() => setShowConfetti(false), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [result?.hasArbitrage, result?.netProfit]);
+
+  // Calculation Logic with animation delay
   useEffect(() => {
     const activeOdds = odds.slice(0, numOutcomes);
-    
-    // Validate inputs: all must be valid numbers > 1
     const validOdds = activeOdds.every(o => !isNaN(parseFloat(o)) && parseFloat(o) > 1);
     const validStake = !isNaN(parseFloat(totalStake)) && parseFloat(totalStake) > 0;
 
@@ -59,62 +196,58 @@ export default function ArbitrageCalculator() {
       return;
     }
 
-    const numericOdds = activeOdds.map(parseFloat);
-    const stake = parseFloat(totalStake);
+    setIsCalculating(true);
+    
+    // Small delay for visual effect
+    const timer = setTimeout(() => {
+      const numericOdds = activeOdds.map(parseFloat);
+      const stake = parseFloat(totalStake);
+      const impliedProbs = numericOdds.map(odd => 1 / odd);
+      const arbitragePercentage = impliedProbs.reduce((a, b) => a + b, 0);
 
-    // 1. Calculate Implied Probabilities (P = 1 / Odd)
-    const impliedProbs = numericOdds.map(odd => 1 / odd);
+      const outcomes = numericOdds.map((odd, i) => {
+        const prob = impliedProbs[i];
+        const individualStake = (stake * prob) / arbitragePercentage;
+        return {
+          id: i + 1,
+          odds: odd,
+          stake: individualStake,
+          impliedProb: prob,
+          return: individualStake * odd
+        };
+      });
 
-    // 2. Calculate Arbitrage Percentage (Sum of P)
-    const arbitragePercentage = impliedProbs.reduce((a, b) => a + b, 0);
+      const guaranteedReturn = outcomes[0].return; 
+      const netProfit = guaranteedReturn - stake;
+      const profitMargin = (netProfit / stake) * 100;
+      const hasArbitrage = arbitragePercentage < 1;
 
-    // 3. Staking Plan
-    // Stake_i = (Total_Stake * Implied_Prob_i) / Arbitrage_Percentage
-    const outcomes = numericOdds.map((odd, i) => {
-      const prob = impliedProbs[i];
-      const individualStake = (stake * prob) / arbitragePercentage;
-      return {
-        id: i + 1,
-        odds: odd,
-        stake: individualStake,
-        impliedProb: prob,
-        return: individualStake * odd
-      };
-    });
+      setResult({
+        hasArbitrage,
+        arbitragePercentage,
+        profitMargin,
+        totalStake: stake,
+        outcomes,
+        guaranteedReturn,
+        netProfit
+      });
+      setIsCalculating(false);
+    }, 300);
 
-    // 4. Guaranteed Return & Profit
-    // Since math is perfect, return should be same for all, take first one or average
-    const guaranteedReturn = outcomes[0].return; 
-    const netProfit = guaranteedReturn - stake;
-    const profitMargin = (netProfit / stake) * 100;
-    const hasArbitrage = arbitragePercentage < 1;
-
-    setResult({
-      hasArbitrage,
-      arbitragePercentage,
-      profitMargin,
-      totalStake: stake,
-      outcomes,
-      guaranteedReturn,
-      netProfit
-    });
-
+    return () => clearTimeout(timer);
   }, [odds, numOutcomes, totalStake]);
 
-  // Visual Helpers
   const formatCurrency = (val: number) => 
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
-  
-  const formatPercent = (val: number) => 
-    `${val.toFixed(2)}%`;
-
-  const formatDec = (val: number) => val.toFixed(4);
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans relative overflow-hidden selection:bg-primary/20 selection:text-primary">
+      <Confetti active={showConfetti} />
+      <FloatingParticles />
+      
       {/* Background Image Layer */}
       <div 
-        className="absolute inset-0 z-0 opacity-20 pointer-events-none"
+        className="absolute inset-0 z-0 opacity-15 pointer-events-none"
         style={{
           backgroundImage: `url(${background})`,
           backgroundSize: 'cover',
@@ -122,121 +255,198 @@ export default function ArbitrageCalculator() {
         }}
       />
       
+      {/* Gradient Overlay */}
+      <div className="absolute inset-0 z-0 bg-gradient-to-br from-purple-900/20 via-transparent to-yellow-900/10 pointer-events-none" />
+      
       {/* Content Container */}
-      <div className="relative z-10 container max-w-4xl mx-auto px-4 py-12 lg:py-20">
+      <div className="relative z-10 container max-w-5xl mx-auto px-4 py-8 lg:py-16">
         
         {/* Header */}
-        <header className="mb-12 text-center space-y-4">
+        <header className="mb-12 text-center space-y-6">
           <motion.div 
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center justify-center p-3 rounded-2xl bg-primary/10 text-primary mb-4 ring-1 ring-primary/20"
+            initial={{ opacity: 0, scale: 0.5, rotate: -180 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 200, damping: 15 }}
+            className="inline-flex items-center justify-center"
           >
-            <Calculator className="w-8 h-8" />
+            <div className="relative">
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-yellow-500 via-purple-500 to-cyan-500 blur-xl opacity-50 animate-pulse" />
+              <div className="relative p-4 rounded-2xl bg-card/80 backdrop-blur-sm border border-yellow-500/30">
+                <motion.div
+                  animate={{ rotateY: [0, 360] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+                >
+                  <Calculator className="w-10 h-10 text-yellow-400" />
+                </motion.div>
+              </div>
+            </div>
           </motion.div>
+          
           <motion.h1 
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-4xl md:text-5xl font-display font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70"
+            transition={{ delay: 0.2, type: "spring" }}
+            className="text-4xl md:text-6xl font-display font-bold tracking-tight"
           >
-            Sports Arbitrage Calculator
+            <span className="gradient-text-gold neon-gold">Sports Arbitrage</span>
+            <br />
+            <span className="text-white/90">Calculator</span>
           </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="text-muted-foreground text-lg max-w-2xl mx-auto"
+          
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="flex items-center justify-center gap-3 text-muted-foreground"
           >
-            Identify sure bets and calculate optimal staking plans across multiple bookmakers.
-          </motion.p>
+            <Sparkles className="w-4 h-4 text-yellow-500" />
+            <p className="text-lg">Find guaranteed profits across bookmakers</p>
+            <Sparkles className="w-4 h-4 text-purple-500" />
+          </motion.div>
         </header>
 
         <div className="grid lg:grid-cols-12 gap-8 items-start">
           
           {/* Input Section */}
           <motion.div 
-            initial={{ opacity: 0, x: -20 }}
+            initial={{ opacity: 0, x: -40 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.3 }}
+            transition={{ delay: 0.4, type: "spring", stiffness: 100 }}
             className="lg:col-span-5 space-y-6"
           >
-            <Card className="glass-panel border-white/10 shadow-2xl">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <span className="w-1 h-6 bg-primary rounded-full"/>
-                  Configuration
+            <Card className="glass-panel-gold animated-border overflow-hidden">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-3">
+                  <motion.div
+                    animate={{ rotate: [0, 10, -10, 0] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
+                    <Target className="w-5 h-5 text-yellow-400" />
+                  </motion.div>
+                  <span className="gradient-text-gold">Configuration</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 
                 {/* Market Type */}
                 <div className="space-y-3">
-                  <Label>Market Type</Label>
+                  <Label className="text-yellow-200/80">Market Type</Label>
                   <Tabs 
                     defaultValue="2" 
                     value={numOutcomes.toString()} 
                     onValueChange={(v) => setNumOutcomes(parseInt(v) as 2 | 3)}
                     className="w-full"
                   >
-                    <TabsList className="w-full grid grid-cols-2 bg-secondary/50 p-1">
-                      <TabsTrigger value="2" className="data-[state=active]:bg-background">2-Way (e.g., Tennis)</TabsTrigger>
-                      <TabsTrigger value="3" className="data-[state=active]:bg-background">3-Way (e.g., Football)</TabsTrigger>
+                    <TabsList className="w-full grid grid-cols-2 bg-black/40 p-1.5 rounded-xl">
+                      <TabsTrigger 
+                        value="2" 
+                        className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-yellow-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-yellow-300 rounded-lg transition-all duration-300"
+                        data-testid="tab-2way"
+                      >
+                        <AnimatedDice rolling={numOutcomes === 2} />
+                        <span className="ml-2">2-Way</span>
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="3" 
+                        className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-yellow-500/20 data-[state=active]:to-purple-500/20 data-[state=active]:text-yellow-300 rounded-lg transition-all duration-300"
+                        data-testid="tab-3way"
+                      >
+                        <AnimatedDice rolling={numOutcomes === 3} />
+                        <span className="ml-2">3-Way</span>
+                      </TabsTrigger>
                     </TabsList>
                   </Tabs>
                 </div>
 
                 {/* Stake */}
                 <div className="space-y-3">
-                  <Label htmlFor="stake">Total Stake Amount</Label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input 
-                      id="stake"
-                      type="number" 
-                      value={totalStake}
-                      onChange={(e) => setTotalStake(e.target.value)}
-                      className="pl-9 bg-background/50 border-white/10 font-mono text-lg"
-                      placeholder="100.00"
-                    />
+                  <Label htmlFor="stake" className="text-yellow-200/80">Total Stake Amount</Label>
+                  <div className="relative group">
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-yellow-500 to-purple-500 rounded-lg opacity-0 group-focus-within:opacity-50 blur transition duration-300" />
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-yellow-500" />
+                      <Input 
+                        id="stake"
+                        type="number" 
+                        value={totalStake}
+                        onChange={(e) => setTotalStake(e.target.value)}
+                        className="pl-10 bg-black/50 border-yellow-500/20 font-mono text-xl text-yellow-100 focus:border-yellow-500/50 transition-all"
+                        placeholder="100.00"
+                        data-testid="input-stake"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <Separator className="bg-white/10" />
+                <Separator className="bg-gradient-to-r from-transparent via-yellow-500/30 to-transparent" />
 
                 {/* Odds Inputs */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <Label>Outcome Odds (Decimal)</Label>
+                    <Label className="text-yellow-200/80">Outcome Odds (Decimal)</Label>
                     <Button 
                       variant="ghost" 
                       size="sm" 
                       onClick={handleClear}
-                      className="h-auto p-0 text-xs text-muted-foreground hover:text-white"
+                      className="h-auto p-1.5 text-xs text-muted-foreground hover:text-yellow-400 hover:bg-yellow-500/10 transition-colors"
+                      data-testid="button-reset"
                     >
-                      <RefreshCcw className="w-3 h-3 mr-1" /> Reset
+                      <RefreshCcw className="w-3.5 h-3.5 mr-1" /> Reset
                     </Button>
                   </div>
                   
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {Array.from({ length: numOutcomes }).map((_, i) => (
-                      <div key={i} className="flex gap-3 items-center">
-                         <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-xs font-mono text-muted-foreground shrink-0 border border-white/5">
-                            {i + 1}
-                         </div>
-                         <Input 
+                      <motion.div 
+                        key={i} 
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: i * 0.1 }}
+                        className="flex gap-3 items-center group"
+                      >
+                        <motion.div 
+                          className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-500/20 to-purple-500/20 flex items-center justify-center text-sm font-mono text-yellow-300 shrink-0 border border-yellow-500/20"
+                          whileHover={{ scale: 1.1, rotate: 5 }}
+                          whileTap={{ scale: 0.95 }}
+                        >
+                          {i + 1}
+                        </motion.div>
+                        <div className="relative flex-1 group">
+                          <div className="absolute -inset-0.5 bg-gradient-to-r from-yellow-500 to-purple-500 rounded-lg opacity-0 group-focus-within:opacity-30 blur transition duration-300" />
+                          <Input 
                             type="number"
                             step="0.01"
-                            placeholder={`Outcome ${i + 1} Odds`}
+                            placeholder={`Odds for Outcome ${i + 1}`}
                             value={odds[i]}
                             onChange={(e) => handleOddsChange(i, e.target.value)}
-                            className="bg-background/50 border-white/10 font-mono"
+                            className="relative bg-black/50 border-yellow-500/20 font-mono text-lg text-yellow-100 focus:border-yellow-500/50 transition-all"
                             data-testid={`input-odds-${i}`}
                           />
-                      </div>
+                        </div>
+                      </motion.div>
                     ))}
                   </div>
                 </div>
+
+                {/* Calculating Indicator */}
+                <AnimatePresence>
+                  {isCalculating && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="flex items-center justify-center gap-2 py-3 text-yellow-400"
+                    >
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                      >
+                        <Zap className="w-4 h-4" />
+                      </motion.div>
+                      <span className="text-sm">Calculating...</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </CardContent>
             </Card>
           </motion.div>
@@ -247,147 +457,284 @@ export default function ArbitrageCalculator() {
               {!result ? (
                 <motion.div 
                   key="empty"
-                  initial={{ opacity: 0, scale: 0.95 }}
+                  initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="h-full min-h-[400px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-white/10 rounded-xl bg-white/[0.02]"
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  className="h-full min-h-[500px] flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-yellow-500/20 rounded-2xl bg-gradient-to-br from-yellow-500/5 to-purple-500/5 backdrop-blur-sm"
                 >
-                  <div className="w-16 h-16 rounded-full bg-secondary/50 flex items-center justify-center mb-4">
-                    <TrendingUp className="w-8 h-8 text-muted-foreground/50" />
-                  </div>
-                  <h3 className="text-xl font-medium text-muted-foreground">Ready to Calculate</h3>
-                  <p className="text-sm text-muted-foreground/60 max-w-xs mt-2">
-                    Enter the odds for all outcomes to see the arbitrage analysis and staking plan.
+                  <motion.div 
+                    className="relative"
+                    animate={{ 
+                      y: [0, -10, 0],
+                    }}
+                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                  >
+                    <div className="absolute inset-0 rounded-full bg-yellow-500/20 blur-2xl animate-pulse" />
+                    <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-yellow-500/20 to-purple-500/20 flex items-center justify-center border border-yellow-500/20">
+                      <TrendingUp className="w-12 h-12 text-yellow-500/50" />
+                    </div>
+                  </motion.div>
+                  <motion.h3 
+                    className="text-2xl font-display font-medium text-yellow-200/80 mt-6"
+                    animate={{ opacity: [0.5, 1, 0.5] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
+                    Ready to Calculate
+                  </motion.h3>
+                  <p className="text-muted-foreground max-w-sm mt-3">
+                    Enter the decimal odds for all outcomes to discover arbitrage opportunities and calculate your optimal staking plan.
                   </p>
                 </motion.div>
               ) : (
                 <motion.div
                   key="result"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -30 }}
+                  transition={{ type: "spring", stiffness: 100 }}
                   className="space-y-6"
                 >
                   {/* Status Banner */}
-                  <div className={`p-6 rounded-xl border ${
-                    result.hasArbitrage 
-                      ? "bg-primary/10 border-primary/20" 
-                      : "bg-destructive/10 border-destructive/20"
-                  }`}>
-                    <div className="flex items-start gap-4">
-                      <div className={`p-3 rounded-full ${
-                         result.hasArbitrage ? "bg-primary/20 text-primary" : "bg-destructive/20 text-destructive"
-                      }`}>
-                        {result.hasArbitrage ? <TrendingUp className="w-6 h-6" /> : <AlertTriangle className="w-6 h-6" />}
-                      </div>
+                  <motion.div 
+                    className={`relative p-6 rounded-2xl border overflow-hidden ${
+                      result.hasArbitrage 
+                        ? "bg-gradient-to-r from-green-500/10 to-cyan-500/10 border-green-500/30 victory-glow" 
+                        : "bg-gradient-to-r from-red-500/10 to-orange-500/10 border-red-500/30"
+                    }`}
+                    initial={{ scale: 0.9 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 200 }}
+                  >
+                    {result.hasArbitrage && (
+                      <div className="absolute inset-0 shimmer" />
+                    )}
+                    
+                    <div className="relative flex items-start gap-4">
+                      <motion.div 
+                        className={`p-4 rounded-xl ${
+                          result.hasArbitrage 
+                            ? "bg-green-500/20 text-green-400" 
+                            : "bg-red-500/20 text-red-400"
+                        }`}
+                        initial={{ rotate: -180, scale: 0 }}
+                        animate={{ rotate: 0, scale: 1 }}
+                        transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
+                      >
+                        {result.hasArbitrage 
+                          ? <Trophy className="w-8 h-8" /> 
+                          : <AlertTriangle className="w-8 h-8" />
+                        }
+                      </motion.div>
                       <div>
-                        <h2 className={`text-2xl font-bold font-display ${
-                          result.hasArbitrage ? "text-primary" : "text-destructive"
-                        }`}>
-                          {result.hasArbitrage ? "ARBITRAGE FOUND!" : "NO ARBITRAGE FOUND"}
-                        </h2>
-                        <p className="text-muted-foreground mt-1">
+                        <motion.h2 
+                          className={`text-3xl font-bold font-display ${
+                            result.hasArbitrage 
+                              ? "gradient-text-profit neon-green" 
+                              : "text-red-400"
+                          }`}
+                          initial={{ x: -20, opacity: 0 }}
+                          animate={{ x: 0, opacity: 1 }}
+                          transition={{ delay: 0.3 }}
+                        >
+                          {result.hasArbitrage ? "ARBITRAGE FOUND!" : "NO ARBITRAGE"}
+                        </motion.h2>
+                        <motion.p 
+                          className="text-muted-foreground mt-2"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ delay: 0.4 }}
+                        >
                           {result.hasArbitrage 
-                            ? "A guaranteed profit opportunity exists with these odds." 
-                            : `The total arbitrage percentage is ${formatPercent(result.arbitragePercentage * 100)} (must be < 100%).`
+                            ? "A guaranteed profit opportunity exists with these odds!" 
+                            : `Total implied probability is ${(result.arbitragePercentage * 100).toFixed(2)}% (needs < 100%)`
                           }
-                        </p>
+                        </motion.p>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
 
                   {/* Key Metrics Grid */}
                   <div className="grid grid-cols-2 gap-4">
-                    <Card className="bg-card/50 border-white/5">
-                      <CardContent className="pt-6">
-                        <div className="text-sm text-muted-foreground mb-1">Arbitrage %</div>
-                        <div className="text-2xl font-mono font-bold tracking-tight">
-                          {formatDec(result.arbitragePercentage)}
-                          <span className="text-sm text-muted-foreground ml-2 font-sans">
-                            ({formatPercent(result.arbitragePercentage * 100)})
-                          </span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                    <Card className={`border-white/5 ${result.hasArbitrage ? "bg-primary/5" : "bg-card/50"}`}>
-                      <CardContent className="pt-6">
-                        <div className="text-sm text-muted-foreground mb-1">Guaranteed Profit</div>
-                        <div className={`text-2xl font-mono font-bold tracking-tight ${
-                          result.hasArbitrage ? "text-primary" : "text-muted-foreground"
-                        }`}>
-                          {result.hasArbitrage ? `+${formatPercent(result.profitMargin)}` : "0.00%"}
-                        </div>
-                      </CardContent>
-                    </Card>
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2 }}
+                    >
+                      <Card className="bg-gradient-to-br from-purple-500/10 to-blue-500/10 border-purple-500/20 overflow-hidden">
+                        <CardContent className="pt-6 relative">
+                          <div className="absolute top-2 right-2 text-purple-400/30">
+                            <Target className="w-8 h-8" />
+                          </div>
+                          <div className="text-sm text-purple-300/80 mb-2">Arbitrage %</div>
+                          <div className="text-3xl font-mono font-bold tracking-tight text-purple-200">
+                            <AnimatedNumber 
+                              value={result.arbitragePercentage} 
+                              decimals={4} 
+                            />
+                          </div>
+                          <div className="text-sm text-purple-400 mt-1">
+                            (<AnimatedNumber value={result.arbitragePercentage * 100} decimals={2} suffix="%" />)
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                    
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3 }}
+                    >
+                      <Card className={`overflow-hidden ${
+                        result.hasArbitrage 
+                          ? "bg-gradient-to-br from-green-500/10 to-cyan-500/10 border-green-500/20" 
+                          : "bg-gradient-to-br from-gray-500/10 to-gray-600/10 border-gray-500/20"
+                      }`}>
+                        <CardContent className="pt-6 relative">
+                          <div className={`absolute top-2 right-2 ${result.hasArbitrage ? "text-green-400/30" : "text-gray-400/30"}`}>
+                            <TrendingUp className="w-8 h-8" />
+                          </div>
+                          <div className={`text-sm mb-2 ${result.hasArbitrage ? "text-green-300/80" : "text-gray-400"}`}>
+                            Profit Margin
+                          </div>
+                          <div className={`text-3xl font-mono font-bold tracking-tight ${
+                            result.hasArbitrage ? "gradient-text-profit" : "text-gray-500"
+                          }`}>
+                            {result.hasArbitrage 
+                              ? <AnimatedNumber value={result.profitMargin} decimals={2} prefix="+" suffix="%" />
+                              : "0.00%"
+                            }
+                          </div>
+                          <div className={`text-sm mt-1 ${result.hasArbitrage ? "text-green-400" : "text-gray-500"}`}>
+                            Guaranteed
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
                   </div>
-
-                  {/* Staking Plan (Only show if Arb found, or maybe show hypotheticals even if loss? 
-                     User prompt implies showing staking plan is key part of "Arbitrage Found" section. 
-                     For "No Arb", it just says show message. But showing the math is helpful context.)
-                     Let's show it always but dimmed if no arb, to explain why it fails.
-                  */}
                   
-                  <Card className="glass-panel border-white/10 overflow-hidden">
-                    <CardHeader className="pb-4 border-b border-white/5 bg-white/[0.02]">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-lg">Optimal Staking Plan</CardTitle>
-                        <div className="text-sm font-mono text-muted-foreground">
-                          Total Stake: <span className="text-foreground">{formatCurrency(result.totalStake)}</span>
+                  {/* Staking Plan */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                  >
+                    <Card className="glass-panel-gold animated-border overflow-hidden">
+                      <CardHeader className="pb-4 border-b border-yellow-500/10 bg-gradient-to-r from-yellow-500/5 to-transparent">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            <Sparkles className="w-5 h-5 text-yellow-400" />
+                            <span className="gradient-text-gold">Optimal Staking Plan</span>
+                          </CardTitle>
+                          <div className="text-sm font-mono bg-yellow-500/10 px-3 py-1 rounded-full border border-yellow-500/20">
+                            <span className="text-yellow-200/60">Total:</span>{' '}
+                            <span className="text-yellow-300">{formatCurrency(result.totalStake)}</span>
+                          </div>
                         </div>
-                      </div>
-                    </CardHeader>
-                    <div className="divide-y divide-white/5">
-                      {result.outcomes.map((outcome, idx) => (
-                        <div key={idx} className="p-4 grid grid-cols-12 gap-4 items-center hover:bg-white/[0.02] transition-colors group">
-                          <div className="col-span-3">
-                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">Outcome {outcome.id}</span>
-                            <span className="font-mono text-lg">@{outcome.odds.toFixed(2)}</span>
-                          </div>
-                          
-                          <div className="col-span-1 flex justify-center text-muted-foreground/30">
-                            <ArrowRight className="w-4 h-4 group-hover:text-primary/50 transition-colors" />
-                          </div>
+                      </CardHeader>
+                      
+                      <div className="divide-y divide-yellow-500/10">
+                        {result.outcomes.map((outcome, idx) => (
+                          <motion.div 
+                            key={idx} 
+                            className="p-5 grid grid-cols-12 gap-4 items-center hover:bg-yellow-500/5 transition-all duration-300 group"
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.5 + idx * 0.1 }}
+                          >
+                            <div className="col-span-3">
+                              <span className="text-xs font-semibold text-yellow-500/60 uppercase tracking-wider block mb-1">
+                                Outcome {outcome.id}
+                              </span>
+                              <motion.span 
+                                className="font-mono text-xl text-yellow-200"
+                                whileHover={{ scale: 1.05 }}
+                              >
+                                @{outcome.odds.toFixed(2)}
+                              </motion.span>
+                            </div>
+                            
+                            <div className="col-span-1 flex justify-center">
+                              <motion.div
+                                animate={{ x: [0, 5, 0] }}
+                                transition={{ duration: 1.5, repeat: Infinity }}
+                                className="text-yellow-500/30 group-hover:text-yellow-400/60 transition-colors"
+                              >
+                                <ArrowRight className="w-5 h-5" />
+                              </motion.div>
+                            </div>
 
-                          <div className="col-span-4">
-                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">Stake Amount</span>
-                            <div className="flex items-baseline gap-1">
-                              <span className="font-mono text-xl font-bold text-foreground">
-                                {formatCurrency(outcome.stake)}
+                            <div className="col-span-4">
+                              <span className="text-xs font-semibold text-yellow-500/60 uppercase tracking-wider block mb-1">
+                                Stake Amount
+                              </span>
+                              <motion.div 
+                                className="font-mono text-2xl font-bold text-yellow-100"
+                                initial={{ scale: 1 }}
+                                whileHover={{ scale: 1.02 }}
+                              >
+                                <AnimatedNumber value={outcome.stake} decimals={2} prefix="$" />
+                              </motion.div>
+                            </div>
+
+                            <div className="col-span-4 text-right">
+                              <span className="text-xs font-semibold text-yellow-500/60 uppercase tracking-wider block mb-1">
+                                If Wins
+                              </span>
+                              <span className={`font-mono text-xl ${
+                                result.hasArbitrage ? "text-green-400 neon-green" : "text-muted-foreground"
+                              }`}>
+                                <AnimatedNumber value={outcome.return} decimals={2} prefix="$" />
                               </span>
                             </div>
-                          </div>
-
-                          <div className="col-span-4 text-right">
-                             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-1">Potential Return</span>
-                             <span className={`font-mono ${result.hasArbitrage ? "text-primary" : "text-muted-foreground"}`}>
-                               {formatCurrency(outcome.return)}
-                             </span>
-                          </div>
+                          </motion.div>
+                        ))}
+                      </div>
+                      
+                      {/* Footer Summary */}
+                      <motion.div 
+                        className="p-5 bg-gradient-to-r from-yellow-500/10 via-purple-500/5 to-transparent border-t border-yellow-500/10"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.7 }}
+                      >
+                        <div className="flex justify-between items-center mb-3">
+                          <span className="text-yellow-200/60">Guaranteed Return</span>
+                          <span className="font-mono font-bold text-xl text-yellow-200">
+                            <AnimatedNumber value={result.guaranteedReturn} decimals={2} prefix="$" />
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                    
-                    {/* Footer Summary */}
-                    <div className="p-4 bg-white/[0.02] border-t border-white/5">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">Total Guaranteed Return</span>
-                        <span className="font-mono font-bold text-lg">{formatCurrency(result.guaranteedReturn)}</span>
-                      </div>
-                      <div className="flex justify-between items-center mt-1">
-                        <span className="text-sm text-muted-foreground">Net Profit / Loss</span>
-                        <span className={`font-mono font-bold text-lg ${
-                          result.netProfit > 0 ? "text-primary" : "text-destructive"
-                        }`}>
-                          {result.netProfit > 0 ? "+" : ""}{formatCurrency(result.netProfit)}
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
+                        <Separator className="bg-yellow-500/20 my-3" />
+                        <div className="flex justify-between items-center">
+                          <span className="text-lg font-medium text-yellow-200/80">Net Profit</span>
+                          <motion.span 
+                            className={`font-mono font-bold text-2xl ${
+                              result.netProfit > 0 ? "gradient-text-profit neon-green" : "text-red-400"
+                            }`}
+                            animate={result.hasArbitrage ? { scale: [1, 1.05, 1] } : {}}
+                            transition={{ duration: 1, repeat: Infinity }}
+                          >
+                            {result.netProfit > 0 ? "+" : ""}
+                            <AnimatedNumber value={result.netProfit} decimals={2} prefix="$" />
+                          </motion.span>
+                        </div>
+                      </motion.div>
+                    </Card>
+                  </motion.div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </div>
+        
+        {/* Footer */}
+        <motion.footer 
+          className="mt-16 text-center text-muted-foreground/50 text-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1 }}
+        >
+          <p>Calculate with confidence. Bet responsibly.</p>
+        </motion.footer>
       </div>
     </div>
   );

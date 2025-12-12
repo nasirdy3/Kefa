@@ -48,43 +48,49 @@
   --color-chart-5: hsl(var(--chart-5));
 }
 
-/* Dark Mode Theme - Fintech / Precision Aesthetic */
+/* Premium Casino Dark Theme */
 :root {
-  --background: 224 15% 8%; /* Very dark slate */
-  --foreground: 210 20% 98%; /* White/Off-white */
+  --background: 250 20% 4%;
+  --foreground: 45 30% 96%;
 
-  --card: 224 15% 12%;
-  --card-foreground: 210 20% 98%;
+  --card: 250 20% 8%;
+  --card-foreground: 45 30% 96%;
 
-  --popover: 224 15% 12%;
-  --popover-foreground: 210 20% 98%;
+  --popover: 250 20% 10%;
+  --popover-foreground: 45 30% 96%;
 
-  --primary: 150 100% 45%; /* Neon Green for Profit/Success */
-  --primary-foreground: 224 15% 10%;
+  --primary: 45 100% 50%;
+  --primary-foreground: 250 20% 4%;
 
-  --secondary: 224 10% 20%; /* Dark Grey for secondary actions */
-  --secondary-foreground: 210 20% 98%;
+  --secondary: 280 60% 50%;
+  --secondary-foreground: 45 30% 96%;
 
-  --muted: 224 10% 25%;
-  --muted-foreground: 224 10% 65%;
+  --muted: 250 15% 18%;
+  --muted-foreground: 250 10% 55%;
 
-  --accent: 190 90% 50%; /* Cyan accent */
-  --accent-foreground: 224 15% 10%;
+  --accent: 160 100% 40%;
+  --accent-foreground: 250 20% 4%;
 
-  --destructive: 0 85% 60%;
-  --destructive-foreground: 210 20% 98%;
+  --destructive: 0 85% 55%;
+  --destructive-foreground: 45 30% 96%;
 
-  --border: 224 15% 20%;
-  --input: 224 15% 16%;
-  --ring: 150 100% 45%;
+  --border: 250 20% 15%;
+  --input: 250 20% 12%;
+  --ring: 45 100% 50%;
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
-  --chart-1: 150 100% 45%;
-  --chart-2: 190 90% 50%;
-  --chart-3: 280 80% 60%;
-  --chart-4: 35 90% 60%;
-  --chart-5: 0 85% 60%;
+  --chart-1: 45 100% 50%;
+  --chart-2: 160 100% 40%;
+  --chart-3: 280 60% 50%;
+  --chart-4: 200 80% 50%;
+  --chart-5: 0 85% 55%;
+
+  --gold: 45 100% 50%;
+  --gold-glow: 45 100% 60%;
+  --neon-green: 160 100% 45%;
+  --neon-purple: 280 80% 60%;
+  --neon-cyan: 185 100% 50%;
 }
 
 @layer base {
@@ -92,18 +98,277 @@
     @apply border-border;
   }
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased bg-background text-foreground overflow-x-hidden;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-display;
   }
 }
 
-/* Utility for glass effect */
+/* Casino Glass Panels */
 .glass-panel {
-  @apply bg-card/80 backdrop-blur-md border border-white/5;
+  @apply bg-card/60 backdrop-blur-xl border border-white/10;
+  box-shadow: 
+    0 0 0 1px rgba(255, 215, 0, 0.05),
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
+.glass-panel-gold {
+  @apply bg-card/60 backdrop-blur-xl;
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  box-shadow: 
+    0 0 30px rgba(255, 215, 0, 0.1),
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 0 rgba(255, 215, 0, 0.1);
+}
+
+/* Neon Glow Effects */
+.neon-gold {
+  text-shadow: 
+    0 0 5px rgba(255, 215, 0, 0.5),
+    0 0 20px rgba(255, 215, 0, 0.3),
+    0 0 40px rgba(255, 215, 0, 0.2);
+}
+
+.neon-green {
+  text-shadow: 
+    0 0 5px rgba(0, 255, 136, 0.5),
+    0 0 20px rgba(0, 255, 136, 0.3),
+    0 0 40px rgba(0, 255, 136, 0.2);
+}
+
+.neon-purple {
+  text-shadow: 
+    0 0 5px rgba(180, 100, 255, 0.5),
+    0 0 20px rgba(180, 100, 255, 0.3),
+    0 0 40px rgba(180, 100, 255, 0.2);
+}
+
+/* Animated Border Gradient */
+.animated-border {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), transparent, rgba(180, 100, 255, 0.1));
+}
+
+.animated-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 215, 0, 0.5),
+    rgba(180, 100, 255, 0.5),
+    rgba(0, 255, 136, 0.5),
+    rgba(255, 215, 0, 0.5)
+  );
+  background-size: 300% 300%;
+  animation: borderGlow 4s ease infinite;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  pointer-events: none;
+}
+
+@keyframes borderGlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Shimmer Effect */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.1) 40%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.1) 60%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Floating Particles */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { 
+    transform: translateY(0) rotate(0deg); 
+    opacity: 0.6;
+  }
+  50% { 
+    transform: translateY(-20px) rotate(180deg); 
+    opacity: 1;
+  }
+}
+
+/* Pulse Ring Animation */
+.pulse-ring {
+  animation: pulseRing 2s ease-out infinite;
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+/* Slot Machine Number Animation */
+.slot-number {
+  display: inline-block;
+  animation: slotSpin 0.1s steps(1) infinite;
+}
+
+@keyframes slotSpin {
+  0% { transform: translateY(0); }
+  25% { transform: translateY(-2px); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(2px); }
+}
+
+/* Casino Chip Spin */
+.chip-spin {
+  animation: chipSpin 4s linear infinite;
+}
+
+@keyframes chipSpin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+/* Victory Glow Pulse */
+.victory-glow {
+  animation: victoryGlow 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes victoryGlow {
+  from {
+    box-shadow: 
+      0 0 20px rgba(0, 255, 136, 0.3),
+      0 0 40px rgba(0, 255, 136, 0.2),
+      inset 0 0 20px rgba(0, 255, 136, 0.1);
+  }
+  to {
+    box-shadow: 
+      0 0 40px rgba(0, 255, 136, 0.5),
+      0 0 80px rgba(0, 255, 136, 0.3),
+      inset 0 0 30px rgba(0, 255, 136, 0.2);
+  }
+}
+
+/* Dice Roll */
+.dice-roll {
+  animation: diceRoll 0.6s ease-out;
+}
+
+@keyframes diceRoll {
+  0% { transform: rotate(0deg) scale(0.5); opacity: 0; }
+  50% { transform: rotate(180deg) scale(1.2); }
+  100% { transform: rotate(360deg) scale(1); opacity: 1; }
+}
+
+/* Card Flip */
+.card-flip {
+  perspective: 1000px;
+}
+
+.card-flip-inner {
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+}
+
+.card-flip:hover .card-flip-inner {
+  transform: rotateY(10deg);
+}
+
+/* Gradient Text */
+.gradient-text-gold {
+  background: linear-gradient(135deg, #ffd700, #ffed4a, #ffd700);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gradient-text-profit {
+  background: linear-gradient(135deg, #00ff88, #00d4ff, #00ff88);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(255, 215, 0, 0.3), rgba(180, 100, 255, 0.3));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(255, 215, 0, 0.5), rgba(180, 100, 255, 0.5));
+}
+
+/* Font Features */
 .font-mono-nums {
   font-feature-settings: "tnum" on, "lnum" on;
+}
+
+/* Spotlight Effect */
+.spotlight {
+  position: relative;
+}
+
+.spotlight::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 215, 0, 0.03) 0%,
+    transparent 50%
+  );
+  animation: spotlight 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes spotlight {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(10%, 10%); }
+  50% { transform: translate(-5%, 15%); }
+  75% { transform: translate(-10%, 5%); }
 }
