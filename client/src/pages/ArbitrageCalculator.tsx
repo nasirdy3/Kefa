@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
-import { Calculator, DollarSign, TrendingUp, AlertTriangle, ArrowRight, Sparkles, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Trophy, Zap, Target, RefreshCcw } from "lucide-react";
+import { Calculator, TrendingUp, AlertTriangle, ArrowRight, Sparkles, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Trophy, Zap, Target, RefreshCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import background from "@assets/generated_images/dark_abstract_financial_data_stream_background.png";
+
+// Naira Symbol Component
+function NairaIcon({ className }: { className?: string }) {
+  return (
+    <span className={className} style={{ fontFamily: 'JetBrains Mono, monospace', fontWeight: 600 }}>
+      ₦
+    </span>
+  );
+}
 
 // --- Types ---
 interface CalculationResult {
@@ -238,7 +247,7 @@ export default function ArbitrageCalculator() {
   }, [odds, numOutcomes, totalStake]);
 
   const formatCurrency = (val: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(val);
+    new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(val);
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans relative overflow-hidden selection:bg-primary/20 selection:text-primary">
@@ -364,7 +373,7 @@ export default function ArbitrageCalculator() {
                   <div className="relative group">
                     <div className="absolute -inset-0.5 bg-gradient-to-r from-yellow-500 to-purple-500 rounded-lg opacity-0 group-focus-within:opacity-50 blur transition duration-300" />
                     <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-yellow-500" />
+                      <NairaIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-yellow-500 text-lg" />
                       <Input 
                         id="stake"
                         type="number" 
@@ -672,7 +681,7 @@ export default function ArbitrageCalculator() {
                                 initial={{ scale: 1 }}
                                 whileHover={{ scale: 1.02 }}
                               >
-                                <AnimatedNumber value={outcome.stake} decimals={2} prefix="$" />
+                                <AnimatedNumber value={outcome.stake} decimals={2} prefix="₦" />
                               </motion.div>
                             </div>
 
@@ -683,7 +692,7 @@ export default function ArbitrageCalculator() {
                               <span className={`font-mono text-xl ${
                                 result.hasArbitrage ? "text-green-400 neon-green" : "text-muted-foreground"
                               }`}>
-                                <AnimatedNumber value={outcome.return} decimals={2} prefix="$" />
+                                <AnimatedNumber value={outcome.return} decimals={2} prefix="₦" />
                               </span>
                             </div>
                           </motion.div>
@@ -700,7 +709,7 @@ export default function ArbitrageCalculator() {
                         <div className="flex justify-between items-center mb-3">
                           <span className="text-yellow-200/60">Guaranteed Return</span>
                           <span className="font-mono font-bold text-xl text-yellow-200">
-                            <AnimatedNumber value={result.guaranteedReturn} decimals={2} prefix="$" />
+                            <AnimatedNumber value={result.guaranteedReturn} decimals={2} prefix="₦" />
                           </span>
                         </div>
                         <Separator className="bg-yellow-500/20 my-3" />
@@ -714,7 +723,7 @@ export default function ArbitrageCalculator() {
                             transition={{ duration: 1, repeat: Infinity }}
                           >
                             {result.netProfit > 0 ? "+" : ""}
-                            <AnimatedNumber value={result.netProfit} decimals={2} prefix="$" />
+                            <AnimatedNumber value={result.netProfit} decimals={2} prefix="₦" />
                           </motion.span>
                         </div>
                       </motion.div>
