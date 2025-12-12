@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
-import { Calculator, TrendingUp, AlertTriangle, ArrowRight, Sparkles, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Trophy, Zap, Target, RefreshCcw } from "lucide-react";
+import { Calculator, TrendingUp, AlertTriangle, ArrowRight, Sparkles, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Trophy, Zap, Target, RefreshCcw, Download, Smartphone, Menu, X, Home, Info, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,46 @@ function NairaIcon({ className }: { className?: string }) {
       ₦
     </span>
   );
+}
+
+// PWA Install Hook
+function useInstallPrompt() {
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    // Check if already installed
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setIsInstalled(true);
+      return;
+    }
+
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handler);
+
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const install = async () => {
+    if (!deferredPrompt) return;
+    
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      setIsInstalled(true);
+    }
+    setDeferredPrompt(null);
+    setIsInstallable(false);
+  };
+
+  return { isInstallable, isInstalled, install };
 }
 
 // --- Types ---
@@ -173,6 +213,9 @@ export default function ArbitrageCalculator() {
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const { isInstallable, isInstalled, install } = useInstallPrompt();
 
   const handleOddsChange = (index: number, value: string) => {
     const newOdds = [...odds];
@@ -267,6 +310,213 @@ export default function ArbitrageCalculator() {
       {/* Gradient Overlay */}
       <div className="absolute inset-0 z-0 bg-gradient-to-br from-purple-900/20 via-transparent to-yellow-900/10 pointer-events-none" />
       
+      {/* Navigation Bar */}
+      <nav className="relative z-20 w-full">
+        <div className="container max-w-5xl mx-auto px-4">
+          <div className="flex items-center justify-between py-4">
+            {/* Logo */}
+            <motion.div 
+              className="flex items-center gap-2"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-500/20 to-purple-500/20 flex items-center justify-center border border-yellow-500/30">
+                <Calculator className="w-5 h-5 text-yellow-400" />
+              </div>
+              <span className="font-display font-bold text-lg gradient-text-gold hidden sm:block">ArbCalc</span>
+            </motion.div>
+
+            {/* Desktop Menu */}
+            <motion.div 
+              className="hidden md:flex items-center gap-3"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <Button
+                variant="ghost"
+                className="text-yellow-200/80 hover:text-yellow-300 hover:bg-yellow-500/10"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                data-testid="nav-calculator"
+              >
+                <Calculator className="w-4 h-4 mr-2" />
+                Calculator
+              </Button>
+
+              {isInstalled ? (
+                <Button
+                  variant="outline"
+                  className="border-green-500/30 text-green-400 bg-green-500/10 hover:bg-green-500/20"
+                  disabled
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Installed
+                </Button>
+              ) : isInstallable ? (
+                <Button
+                  onClick={install}
+                  className="bg-gradient-to-r from-yellow-500 to-purple-500 text-black font-semibold hover:opacity-90"
+                  data-testid="nav-install"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  Install App
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => setShowInstallGuide(true)}
+                  variant="outline"
+                  className="border-yellow-500/30 text-yellow-300 hover:bg-yellow-500/10"
+                  data-testid="nav-install-guide"
+                >
+                  <Smartphone className="w-4 h-4 mr-2" />
+                  Install Guide
+                </Button>
+              )}
+            </motion.div>
+
+            {/* Mobile Menu Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden text-yellow-300"
+              onClick={() => setMenuOpen(!menuOpen)}
+              data-testid="nav-menu-toggle"
+            >
+              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </Button>
+          </div>
+        </div>
+
+        {/* Mobile Menu Dropdown */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden overflow-hidden bg-card/95 backdrop-blur-xl border-y border-yellow-500/20"
+            >
+              <div className="container max-w-5xl mx-auto px-4 py-4 space-y-2">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start text-yellow-200/80 hover:text-yellow-300 hover:bg-yellow-500/10"
+                  onClick={() => {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    setMenuOpen(false);
+                  }}
+                  data-testid="mobile-nav-calculator"
+                >
+                  <Calculator className="w-5 h-5 mr-3" />
+                  Calculator
+                </Button>
+
+                {isInstalled ? (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-green-400 bg-green-500/10"
+                    disabled
+                  >
+                    <CheckCircle className="w-5 h-5 mr-3" />
+                    App Installed
+                  </Button>
+                ) : isInstallable ? (
+                  <Button
+                    onClick={() => {
+                      install();
+                      setMenuOpen(false);
+                    }}
+                    className="w-full justify-start bg-gradient-to-r from-yellow-500 to-purple-500 text-black font-semibold"
+                    data-testid="mobile-nav-install"
+                  >
+                    <Download className="w-5 h-5 mr-3" />
+                    Install App
+                  </Button>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-yellow-200/80 hover:text-yellow-300 hover:bg-yellow-500/10"
+                    onClick={() => {
+                      setShowInstallGuide(true);
+                      setMenuOpen(false);
+                    }}
+                    data-testid="mobile-nav-install-guide"
+                  >
+                    <Smartphone className="w-5 h-5 mr-3" />
+                    How to Install
+                  </Button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </nav>
+
+      {/* Install Guide Modal */}
+      <AnimatePresence>
+        {showInstallGuide && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setShowInstallGuide(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="glass-panel-gold rounded-2xl p-6 max-w-md w-full"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-xl font-display font-bold gradient-text-gold">Install App</h3>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowInstallGuide(false)}
+                  className="text-yellow-300 hover:bg-yellow-500/10"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex gap-4 items-start p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
+                  <div className="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center shrink-0">
+                    <Smartphone className="w-5 h-5 text-yellow-400" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-yellow-200 mb-1">On Mobile (iPhone/Android)</h4>
+                    <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
+                      <li>Tap the <strong>Share</strong> button in your browser</li>
+                      <li>Select <strong>"Add to Home Screen"</strong></li>
+                      <li>Tap <strong>Add</strong> to confirm</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <div className="flex gap-4 items-start p-4 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                  <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center shrink-0">
+                    <Download className="w-5 h-5 text-purple-400" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-purple-200 mb-1">On Desktop (Chrome/Edge)</h4>
+                    <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
+                      <li>Click the <strong>install icon</strong> in the address bar</li>
+                      <li>Or click the <strong>3-dot menu</strong> → "Install app"</li>
+                      <li>Click <strong>Install</strong> to confirm</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <p className="text-xs text-center text-muted-foreground pt-2">
+                  Once installed, you can access the calculator directly from your home screen or desktop!
+                </p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Content Container */}
       <div className="relative z-10 container max-w-5xl mx-auto px-4 py-8 lg:py-16">
         
